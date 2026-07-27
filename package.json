@@ -1,0 +1,8 @@
+{
+    "name": "st-backup-cleaner",
+    "version": "1.0.0",
+    "type": "module",
+    "main": "index.js",
+    "description": "Server-side companion for the Backup Cleaner extension: scans, deletes and archives everything inside the user's backups directory.",
+    "private": true
+}
