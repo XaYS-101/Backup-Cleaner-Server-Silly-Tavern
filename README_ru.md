@@ -136,7 +136,7 @@ restart`) и запусти заново.
 
 ```
 Initializing plugin from .../plugins/st-backup-cleaner/index.js
-[Backup Cleaner] Server plugin 1.0.0 ready at /api/plugins/st-backup-cleaner
+[Backup Cleaner] Server plugin 1.0.1 ready at /api/plugins/st-backup-cleaner
 1 server plugin(s) are currently loaded. Make sure you know exactly what they do…
 ```
 
@@ -146,7 +146,7 @@ Initializing plugin from .../plugins/st-backup-cleaner/index.js
 
 **Быстрая проверка из браузера:** во вкладке, где уже открыта таверна, зайди на
 `/api/plugins/st-backup-cleaner/ping`. Должно вернуться
-`{"ok":true,"version":"1.0.0","id":"st-backup-cleaner"}`.
+`{"ok":true,"version":"1.0.1","id":"st-backup-cleaner"}`.
 
 ## Если не загружается
 

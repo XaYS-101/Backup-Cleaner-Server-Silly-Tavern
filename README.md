@@ -138,7 +138,7 @@ again.
 
 ```
 Initializing plugin from .../plugins/st-backup-cleaner/index.js
-[Backup Cleaner] Server plugin 1.0.0 ready at /api/plugins/st-backup-cleaner
+[Backup Cleaner] Server plugin 1.0.1 ready at /api/plugins/st-backup-cleaner
 1 server plugin(s) are currently loaded. Make sure you know exactly what they do…
 ```
 
@@ -148,7 +148,7 @@ it says *Server plugin not active — chat backups only*.
 
 **Quick check from the browser:** in the tab where SillyTavern is already open,
 go to `/api/plugins/st-backup-cleaner/ping`. You should get
-`{"ok":true,"version":"1.0.0","id":"st-backup-cleaner"}`.
+`{"ok":true,"version":"1.0.1","id":"st-backup-cleaner"}`.
 
 ## If it doesn't load
 

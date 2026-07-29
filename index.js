@@ -27,7 +27,7 @@ export const info = {
     description: 'Scan, bulk-delete and archive the contents of the backups directory.',
 };
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 
 /** Chat backup file name pattern: chat_<sanitized name>_<YYYYMMDD-HHMMSS>.jsonl */
 const CHAT_PREFIX = 'chat_';
@@ -173,6 +173,9 @@ async function inspectJsonl(absolute, size) {
         let newlines = 0;
         let lastByte = 0;
         let firstByte = 0;
+        // A file may legitimately start with a 0x00 byte, so "is it zero" cannot
+        // stand in for "have we looked yet".
+        let firstByteSeen = false;
         /** @type {Buffer[]} */
         const firstLineChunks = [];
         let firstLineBytes = 0;
@@ -181,8 +184,9 @@ async function inspectJsonl(absolute, size) {
 
         const stream = handle.createReadStream({ autoClose: false, start: 0 });
         for await (const chunk of stream) {
-            if (!firstByte && chunk.length) {
+            if (!firstByteSeen && chunk.length) {
                 firstByte = chunk[0];
+                firstByteSeen = true;
             }
 
             if (!firstLineComplete && !firstLineTooLong) {
@@ -387,12 +391,25 @@ export async function init(router) {
                 return response.status(400).json({ error: 'No paths supplied.' });
             }
 
+            // The browser's Cancel button aborts this request. Without watching
+            // for that, the loop would keep deleting files nobody is waiting for
+            // and the UI's idea of what survived would be pure fiction.
+            let clientGone = false;
+            response.on('close', () => {
+                if (!response.writableEnded) {
+                    clientGone = true;
+                }
+            });
+
             let deleted = 0;
             let freed = 0;
             const failed = [];
             const touchedDirectories = new Set();
 
             for (const relative of paths) {
+                if (clientGone) {
+                    break;
+                }
                 const absolute = safeResolve(root, relative);
                 if (!absolute) {
                     console.warn('[Backup Cleaner] Refused path outside backups:', relative);
@@ -415,6 +432,11 @@ export async function init(router) {
             }
 
             await pruneEmptyDirectories(root, touchedDirectories);
+
+            if (clientGone) {
+                console.info(`[Backup Cleaner] Cancelled by the client after ${deleted} file(s).`);
+                return;
+            }
 
             console.info(`[Backup Cleaner] Deleted ${deleted} file(s), freed ${freed} byte(s).`);
             response.json({ deleted, freed, failed });
@@ -450,6 +472,15 @@ export async function init(router) {
                 }
             });
             archive.on('end', () => response.end());
+
+            // Give up as soon as the download is cancelled — otherwise the whole
+            // backups folder keeps getting compressed for nobody.
+            response.on('close', () => {
+                if (!response.writableEnded) {
+                    console.info('[Backup Cleaner] Archive cancelled by the client.');
+                    archive.abort();
+                }
+            });
 
             const fileName = typeof request.body?.name === 'string' && /^[\w.-]{1,80}$/.test(request.body.name)
                 ? request.body.name
